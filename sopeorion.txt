@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S&OP GHT - Análise Avançada</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-primary: #0b1220;
+            --bg-secondary: #1a1f2e;
+            --bg-card: #141824;
+            --border-color: #2d3748;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --accent-purple: #8b5cf6;
+            --accent-pink: #ec4899;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Container Principal */
+        .container-main { max-width: 900px; margin: 50px auto; padding: 20px; }
+        
+        .card-custom {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .upload-area {
+            border: 2px dashed #3b82f6;
+            border-radius: 1rem;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover { background: rgba(59, 130, 246, 0.05); border-color: #60a5fa; }
+
+        /* Janela do Chatbot */
+        .chat-toggle {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(139, 92, 246, 0.4);
+            z-index: 1000;
+        }
+
+        .chat-window {
+            position: fixed;
+            bottom: 110px;
+            right: 30px;
+            width: 400px;
+            height: 550px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1.2rem;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 999;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.5);
+        }
+
+        .chat-window.active { display: flex; }
+
+        .chat-header {
+            padding: 1.2rem;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 1.2rem;
+            overflow-y: auto;
+            background: var(--bg-secondary);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            padding: 10px 15px;
+            border-radius: 1rem;
+            font-size: 0.95rem;
+            max-width: 85%;
+            line-height: 1.4;
+        }
+
+        .message.bot { background: var(--bg-primary); border: 1px solid var(--border-color); align-self: flex-start; }
+        .message.user { background: var(--accent-purple); color: white; align-self: flex-end; }
+
+        .chat-input-area {
+            padding: 1.2rem;
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 0.8rem;
+            padding: 10px 15px;
+            color: white;
+            outline: none;
+        }
+
+        .chat-input:focus { border-color: var(--accent-purple); }
+
+        .btn-send {
+            background: none;
+            border: none;
+            color: var(--accent-pink);
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+
+        /* Status de Processamento */
+        #statusProcessamento {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 0.8rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid #10b981;
+            color: #10b981;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container-main">
+        <div class="card-custom">
+            <h2 class="mb-4"><i class="fas fa-chart-line me-3"></i>GHT S&OP Analytics</h2>
+            <p class="text-secondary">Carregue sua planilha de vendas para gerar a Curva ABC e habilitar a análise do Agente IA.</p>
+            
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <i class="fas fa-file-excel fa-4x mb-3" style="color: #3b82f6;"></i>
+                <h5>Arraste o arquivo ou clique para selecionar</h5>
+                <p class="text-secondary small">Formatos aceitos: .xlsx, .xls</p>
+                <input type="file" id="fileInput" accept=".xlsx, .xls" style="display: none;" onchange="handleFileUpload(this)">
+            </div>
+
+            <div id="statusProcessamento">
+                <i class="fas fa-check-circle me-2"></i> 
+                <strong>Sucesso!</strong> Arquivo processado. O Agente já possui acesso às 1000 linhas finais para análise.
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-toggle" onclick="toggleChat()">
+        <i class="fas fa-robot text-white fs-3"></i>
+    </div>
+
+    <div class="chat-window" id="chatWindow">
+        <div class="chat-header">
+            <span class="fw-bold"><i class="fas fa-brain me-2"></i>Agente S&OP Tess</span>
+            <button onclick="toggleChat()" style="background:none; border:none; color:white; cursor:pointer;">&times;</button>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="message bot">
+                Olá! Assim que você processar a planilha de vendas, eu poderei analisar os resultados da Curva ABC e sugerir ações de estoque.
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Pergunte ao agente..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button class="btn-send" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script>
+        // --- CONFIGURAÇÃO ---
+        const N8N_WEBHOOK_URL = "SUA_URL_DO_WEBHOOK_AQUI"; // <--- COLOQUE SUA URL DO N8N AQUI
+        window.dadosFinaisAgente = null;
+
+        function toggleChat() {
+            document.getElementById('chatWindow').classList.toggle('active');
+        }
+
+        // --- 1. SIMULAÇÃO DO SEU PROCESSAMENTO ATUAL ---
+        function handleFileUpload(input) {
+            const file = input.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const bruto = XLSX.utils.sheet_to_json(sheet);
+
+                // AQUI ENTRA A SUA LÓGICA EXISTENTE DE CÁLCULO
+                // Estou simulando que o 'resultadoFinal' é o que você gerou após os cálculos
+                const resultadoFinal = realizarCalculosSOP(bruto);
+
+                // ENVIA PARA O AGENTE (As primeiras 1000 linhas do arquivo FINAL)
+                armazenarDadosParaAgente(resultadoFinal);
+                
+                document.getElementById('statusProcessamento').style.display = 'block';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function realizarCalculosSOP(dados) {
+            // Esta função representa a sua lógica de Curva ABC, Faturamento, etc.
+            // Retorne o array de objetos que você costuma baixar no Excel.
+            return dados.map(item => ({
+                ...item,
+                ANALISE_STATUS: "Processado pelo Sistema GHT"
+            }));
+        }
+
+        function armazenarDadosParaAgente(dados) {
+            // Captura as 1000 linhas do arquivo que o site acabou de gerar
+            window.dadosFinaisAgente = dados.slice(0, 1000);
+            
+            addMessage('bot', '✅ Recebi as 1000 linhas do arquivo final. Pode me perguntar qualquer coisa sobre os produtos, faturamento ou a Curva ABC agora!');
+        }
+
+        // --- 2. COMUNICAÇÃO COM N8N / TESS ---
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const userText = input.value.trim();
+            
+            if (!userText) return;
+
+            addMessage('user', userText);
+            input.value = '';
+
+            const payload = {
+                pergunta: userText,
+                // Se não houver dados ainda, avisa o agente
+                dados_excel: window.dadosFinaisAgente ? window.dadosFinaisAgente : "Nenhum arquivo processado ainda.",
+                metadata: {
+                    usuario: "Supervisor GHT",
+                    total_linhas: window.dadosFinaisAgente ? window.dadosFinaisAgente.length : 0
+                }
+            };
+
+            try {
+                // Mensagem temporária de "carregando"
+                const loadingId = addMessage('bot', 'Analisando dados no n8n...');
+
+                const response = await fetch(N8N_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                
+                // Remove o carregando e adiciona a resposta da Tess
+                document.getElementById(loadingId).remove();
+                addMessage('bot', data.output || data.text || "O agente processou, mas não retornou um texto válido.");
+
+            } catch (error) {
+                addMessage('bot', 'Erro de conexão. Verifique se o seu fluxo no n8n está ativo.');
+            }
+        }
+
+        function addMessage(sender, text) {
+            const body = document.getElementById('chatBody');
+            const div = document.createElement('div');
+            const id = 'msg-' + Date.now();
+            div.id = id;
+            div.className = `message ${sender}`;
+            div.innerText = text;
+            body.appendChild(div);
+            body.scrollTop = body.scrollHeight;
+            return id;
+        }
+    </script>
+</body>
+</html>
